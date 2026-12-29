@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Two students studying together at a table"><rect width="400" height="300" rx="18" fill="#FFF4DC"/><rect y="236" width="400" height="64" fill="#E8C48F"/>
+<rect x="30" y="40" width="120" height="110" rx="6" fill="#C9824B"/><path d="M30 77h120M30 114h120" stroke="#8C5530" stroke-width="4"/><rect x="40" y="48" width="9" height="26" fill="#2457A7"/><rect x="52" y="52" width="9" height="22" fill="#D5AA45"/><rect x="64" y="46" width="9" height="28" fill="#21966B"/><rect x="42" y="86" width="9" height="26" fill="#F2A65A"/><rect x="54" y="90" width="9" height="22" fill="#142B4A"/>
+<circle cx="320" cy="70" r="26" fill="#F7D774"/><path d="M304 70h32M320 54v32" stroke="#FFF4DC" stroke-width="3"/>
+<rect x="60" y="196" width="280" height="12" rx="5" fill="#8C5530"/><path d="M80 208v40M320 208v40" stroke="#8C5530" stroke-width="8"/>
+<rect x="100" y="140" width="46" height="56" rx="16" fill="#2457A7"/><circle cx="123" cy="120" r="19" fill="#F1C9A5"/><path d="M104 118c4-24 36-24 38 0-10-8-28-8-38 0z" fill="#142B4A"/>
+<rect x="250" y="140" width="46" height="56" rx="16" fill="#21966B"/><circle cx="273" cy="120" r="19" fill="#C98F63"/><path d="M252 122c2-26 40-26 42 0-12-10-30-10-42 0z" fill="#3A2A20"/>
+<path d="M146 168l30 24M250 168l-30 24" stroke="#F1C9A5" stroke-width="9" stroke-linecap="round"/>
+<path d="M160 196l40-10 40 10z" fill="#fff" stroke="#142B4A" stroke-width="3"/><rect x="250" y="176" width="0" height="0"/><rect x="190" y="162" width="46" height="30" rx="3" fill="#142B4A"/><circle cx="213" cy="177" r="5" fill="#D5AA45"/>
+<path d="M344 196v-46l22-16" stroke="#142B4A" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M356 126l22 14-8 10z" fill="#D5AA45"/></svg>

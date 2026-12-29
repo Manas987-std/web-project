@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Hostel bedroom with bunk beds, wardrobe and study desk"><rect width="400" height="300" rx="18" fill="#FFF4DC"/><rect y="226" width="400" height="74" fill="#E8C48F"/><ellipse cx="200" cy="262" rx="150" ry="14" fill="#D5AA45" opacity=".25"/>
+<rect x="272" y="32" width="104" height="84" rx="8" fill="#BFE0F5" stroke="#142B4A" stroke-width="5"/><path d="M324 32v84M272 74h104" stroke="#142B4A" stroke-width="4"/><circle cx="352" cy="52" r="9" fill="#F7D774"/>
+<rect x="26" y="58" width="9" height="176" fill="#142B4A"/><rect x="186" y="58" width="9" height="176" fill="#142B4A"/>
+<rect x="26" y="104" width="169" height="12" rx="4" fill="#2457A7"/><rect x="35" y="86" width="151" height="19" rx="9" fill="#21966B"/><rect x="40" y="79" width="42" height="15" rx="7" fill="#fff"/>
+<rect x="26" y="186" width="169" height="12" rx="4" fill="#2457A7"/><rect x="35" y="168" width="151" height="19" rx="9" fill="#D5AA45"/><rect x="40" y="161" width="42" height="15" rx="7" fill="#fff"/>
+<path d="M195 112h10M195 150h10M195 188h10M205 112v90" stroke="#142B4A" stroke-width="4"/>
+<rect x="212" y="120" width="52" height="112" rx="5" fill="#C9824B"/><path d="M238 120v112" stroke="#8C5530" stroke-width="3"/><circle cx="233" cy="176" r="3" fill="#FFF4DC"/><circle cx="243" cy="176" r="3" fill="#FFF4DC"/>
+<rect x="276" y="170" width="106" height="9" rx="3" fill="#8C5530"/><path d="M284 179v52M374 179v52" stroke="#8C5530" stroke-width="6"/>
+<rect x="334" y="146" width="40" height="24" rx="3" fill="#2457A7"/><rect x="330" y="169" width="48" height="4" rx="2" fill="#142B4A"/>
+<rect x="296" y="196" width="26" height="6" rx="3" fill="#142B4A"/><path d="M300 202v30" stroke="#142B4A" stroke-width="5"/>
+<rect x="296" y="144" width="30" height="42" rx="12" fill="#F2A65A"/><circle cx="311" cy="128" r="15" fill="#F1C9A5"/><path d="M296 126c2-18 28-18 30 0-8-6-22-6-30 0z" fill="#142B4A"/><path d="M322 160l16 8" stroke="#F1C9A5" stroke-width="7" stroke-linecap="round"/></svg>

@@ -1,0 +1,18 @@
+# Local database config & credentials (copy includes/config.example.php -> includes/config.php)
+includes/config.php
+
+# Runtime logs and local SQLite files
+logs/*.log
+logs/*.sqlite
+
+# Uploaded user files (keep folder structure and .htaccess)
+uploads/*
+!uploads/.htaccess
+!uploads/profiles/
+uploads/profiles/*
+!uploads/profiles/.keep
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.bak

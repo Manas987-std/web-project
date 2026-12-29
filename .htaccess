@@ -1,0 +1,23 @@
+# Course Term Project version 16122026
+# Apache (XAMPP / WAMP) settings for the Hostel Portal.
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # api/rooms/5  ->  api.php?route=rooms/5   (the front controller)
+  RewriteRule ^api/(.*)$ api.php?route=$1 [QSA,L]
+  # block hidden files and the private folders
+  RewriteRule (^|/)\. - [F]
+  RewriteRule ^(includes|logs|uploads|kb)(/|$) - [F]
+</IfModule>
+
+# never show PHP files' source or allow listing
+<FilesMatch "\.(sql|md|log|sqlite)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+  php_value upload_max_filesize 8M
+  php_value post_max_size 10M
+</IfModule>
