@@ -28,20 +28,17 @@ const Pages = {
   },
 
   async staff(c) {
-    const [d, inv] = await Promise.all([api('api/staff'), api('api/invites')]); cache.staffRoles = d.staff_roles;
-    const el = render(c, pageHead('Staff management', 'Create staff accounts, send password links and manage access. Only administrators see this page.',
-      `<button type="button" class="btn" data-act="invite">${icon('key')}Registration invitation</button><button type="button" class="btn primary" data-act="staff-add">${icon('plus')}Add staff member</button>`) +
-      `<div class="card"><div id="staff-t"></div></div><div class="card"><div class="card-head"><div><h3>Invitations</h3><p>Single-use codes, bound to one email, valid for 48 hours. Codes are never stored in readable form.</p></div></div><div id="inv-t"></div></div>`);
+    const d = await api('api/staff'); cache.staffRoles = d.staff_roles;
+    const el = render(c, pageHead('Staff & admin accounts', 'Staff (such as wardens) and administrators cannot register themselves. Create their account here: they get a secure link to set their own password, then sign in on the Staff or Admin portal.',
+      `<button type="button" class="btn primary" data-act="staff-add">${icon('plus')}Add staff or admin</button>`) +
+      `<div class="card"><div id="staff-t"></div></div>`);
     table($('#staff-t', el), { rows: d.rows, empty: 'No staff yet.',
       cols: [{ key: 'full_name', label: 'Name', render: r => `<b>${esc(r.full_name || r.username)}</b><span class="sub">${esc(r.username)}</span>` },
-        { key: 'email', label: 'Email' }, { key: 'staff_role', label: 'Role', text: r => r.staff_role || r.role, render: r => esc(r.staff_role || title(r.role.toLowerCase())) },
+        { key: 'email', label: 'Email' }, { key: 'staff_role', label: 'Role', text: r => r.staff_role || r.role, render: r => esc(r.staff_role || (r.role === 'ADMIN' ? 'Administrator' : title(r.role.toLowerCase()))) },
         { key: 'status', label: 'Status', render: r => badge(r.status) }, { key: 'last_login', label: 'Last sign-in', render: r => r.last_login ? fmtTime(r.last_login) : '<span class="sub">Never</span>' },
-        { key: 'id', label: 'Actions', nosort: true, cls: 'actions', render: r => r.role !== 'STAFF' ? '<span class="sub">Administrator</span>' :
-          `${r.status !== 'inactive' ? `<button type="button" class="btn sm" data-act="staff-reset" data-id="${r.id}" data-name="${esc(r.username)}">${icon('mail')}Send link</button>` : ''}<button type="button" class="btn sm ${r.status === 'inactive' ? '' : 'danger'}" data-act="staff-status" data-id="${r.id}" data-name="${esc(r.username)}" data-to="${r.status === 'inactive' ? 'active' : 'inactive'}">${r.status === 'inactive' ? 'Activate' : 'Deactivate'}</button>` }] });
-    table($('#inv-t', el), { rows: inv, search: false, page: 5, empty: 'No invitations created yet.',
-      cols: [{ key: 'email', label: 'Email' }, { key: 'role', label: 'Account', render: r => esc(title(r.role.toLowerCase())) + (r.staff_role ? `<span class="sub">${esc(r.staff_role)}</span>` : '') },
-        { key: 'expires', label: 'Expires', render: r => fmtTime(r.expires.slice(0, 19).replace('T', ' ')) },
-        { key: 'used', label: 'Status', render: r => r.used ? badge('Used', 'grey') : new Date(r.expires) < new Date() ? badge('Expired', 'red') : badge('Open', 'amber') }, { key: 'created_by', label: 'Created by' }] });
+        { key: 'id', label: 'Actions', nosort: true, cls: 'actions', render: r => r.role !== 'STAFF'
+          ? (r.status === 'invited' ? `<button type="button" class="btn sm" data-act="staff-reset" data-id="${r.id}" data-name="${esc(r.username)}">${icon('mail')}Send link</button>` : '<span class="sub">Administrator</span>')
+          : `${r.status !== 'inactive' ? `<button type="button" class="btn sm" data-act="staff-reset" data-id="${r.id}" data-name="${esc(r.username)}">${icon('mail')}Send link</button>` : ''}<button type="button" class="btn sm ${r.status === 'inactive' ? '' : 'danger'}" data-act="staff-status" data-id="${r.id}" data-name="${esc(r.username)}" data-to="${r.status === 'inactive' ? 'active' : 'inactive'}">${r.status === 'inactive' ? 'Activate' : 'Deactivate'}</button>` }] });
   },
 
   async rooms(c) {
@@ -99,13 +96,15 @@ const Pages = {
   async payments(c) {
     const cfg = await api('api/rates'), r = cfg.rates || {}, adm = isAdmin(); cache.periods = cfg.periods;
     const el = render(c, pageHead('Billing & payments', 'Mess charges only (no room rent). Amounts in Pakistani Rupees. Bill = chargeable meals × the rate frozen when the bill is issued + adjustments.',
-      adm ? `<button type="button" class="btn" data-act="reminders">${icon('bell')}Send due reminders</button>` : '') +
+      `<button type="button" class="btn" data-act="reminders">${icon('bell')}Send due reminders</button>`) +
       (adm ? `<div class="cols"><form class="card" id="rates-f"><div class="card-head"><div><h3>Mess rates per meal</h3><p>New rates apply to bills issued from now on. Issued bills keep their rates.</p></div></div>
           <div class="form-grid three">${['breakfast', 'lunch', 'dinner'].map(m => Form.field({ name: m, rule: 'rate', label: title(m) + ' (Rs.)', value: (r[m] || 0) / 100 })).join('')}</div>
           <div class="form-actions"><button type="submit" class="btn primary">Save rates</button></div></form>
         <form class="card" id="period-f"><div class="card-head"><div><h3>New billing period</h3><p>Periods cannot overlap and can be at most 62 days long.</p></div></div>
           <div class="form-grid">${Form.field({ name: 'name', rule: 'period_name', placeholder: 'e.g. November 2026', wide: true })}${Form.field({ name: 'start_date', label: 'Start date', rule: 'date' })}${Form.field({ name: 'end_date', label: 'End date', rule: 'date', after: 'start_date' })}${Form.field({ name: 'due_date', label: 'Payment due date', rule: 'date', after: 'end_date' })}</div>
-          <div class="form-actions"><button type="submit" class="btn primary">Create period</button></div></form></div>` : '') +
+          <div class="form-actions"><button type="submit" class="btn primary">Create period</button></div></form></div>`
+        : `<div class="card"><div class="card-head"><div><h3>Current mess rates per meal</h3><p>Set by the administrator. You can record payments and send due reminders; rates, periods, issuing bills and adjustments are done by an administrator.</p></div></div>
+          <div class="stats" style="margin:0">${['breakfast', 'lunch', 'dinner'].map(m => stat(title(m), money(r[m] || 0), 'meal', 'gold')).join('')}</div></div>`) +
       `<div class="card"><div class="card-head"><div><h3>Billing periods</h3><p>Issuing a period freezes the rates into each bill and locks attendance for those dates.</p></div></div><div id="per-t"></div></div>
        <div class="card"><div class="card-head"><div><h3>Student bills</h3><p>Paid and balance count real payments only. Demo (sandbox) payments are listed separately and never settle a bill.</p></div></div><div id="bill-t"></div></div>`);
     table($('#per-t', el), { rows: cfg.periods, search: false, page: 6, empty: 'No billing periods yet.',
@@ -307,7 +306,7 @@ async function loadBills(el) {
     cols: [{ key: 'full_name', label: 'Student', render: b => `<b>${esc(b.full_name)}</b><span class="sub">${esc(b.roll_no)} · ${esc(b.room || 'no room')}</span>` }, { key: 'period', label: 'Period' },
       { key: 'total', label: 'Bill', num: true, render: b => money(b.total) }, { key: 'paid', label: 'Paid', num: true, render: b => money(b.paid) + (b.demo_paid ? `<span class="sub">+ ${money(b.demo_paid)} demo</span>` : '') },
       { key: 'balance', label: 'Balance', num: true, render: b => `<b>${money(b.balance)}</b>` }, { key: 'due_date', label: 'Due', render: b => fmtDate(b.due_date) }, { key: 'status', label: 'Status', render: b => badge(b.status) },
-      ...(adm ? [{ key: 'id', label: '', nosort: true, cls: 'actions', render: b => `<button type="button" class="btn sm" data-act="bill-adjust" data-id="${b.id}">Adjust</button>${b.balance > 0 ? `<button type="button" class="btn sm primary" data-act="bill-pay" data-id="${b.id}">Record payment</button>` : ''}` }] : [])] });
+      { key: 'id', label: '', nosort: true, cls: 'actions', render: b => `${adm ? `<button type="button" class="btn sm" data-act="bill-adjust" data-id="${b.id}">Adjust</button>` : ''}${b.balance > 0 ? `<button type="button" class="btn sm primary" data-act="bill-pay" data-id="${b.id}">Record payment</button>` : ''}` }] });
 }
 
 async function drawCharts(v) {
@@ -367,14 +366,10 @@ function linkResult(ttl, r) {
 /* =========================================================== button actions */
 const Actions = {
   /* staff */
-  'staff-add': () => modal({ title: 'Add staff member', sub: 'The person receives a secure link to set their own password. No password is ever emailed.',
-    body: `<p class="legend">Fields marked <span class="req">*</span> are required.</p><div class="form-grid">${Form.field({ name: 'full_name', optional: true })}${Form.field({ name: 'username', unique: 'username' })}${Form.field({ name: 'email', unique: 'email', wide: true })}${Form.field({ name: 'staff_role', label: 'Staff role', kind: 'choice', options: cache.staffRoles, wide: true })}</div>`,
-    submitLabel: 'Create account', submit: async v => { const r = await post('api/staff', v); App.reload(); toast(`${v.username} was created.`); linkResult('Staff account created', r); } }),
-  invite: () => modal({ title: 'Registration invitation', sub: 'Lets one person register a Staff or Admin account themselves.',
-    body: `<div class="form-grid">${Form.field({ name: 'role', label: 'Account type', kind: 'choice', options: [['STAFF', 'Staff'], ['ADMIN', 'Administrator']] })}${Form.field({ name: 'staff_role', label: 'Staff role', kind: 'choice', options: cache.staffRoles, optional: true, hint: 'Required for staff accounts.' })}${Form.field({ name: 'email', label: 'Invitee email', wide: true })}</div>`,
-    check: v => (v.role === 'STAFF' && !v.staff_role ? { staff_role: 'Choose a role for this staff member.' } : {}),
-    submitLabel: 'Create invitation', submit: async v => { const r = await post('api/invites', v); App.reload();
-      modal({ title: 'Invitation created', body: `<p>Give this code to <b>${esc(v.email)}</b>. It is shown only once, works once and expires in 48 hours.</p><div class="code-big">${esc(r.code)}</div><p class="hint">${r.email_status === 'sent' ? 'It was also emailed.' : 'Email is not configured, so it was not emailed.'}</p>`, cancelLabel: 'Done' }); } }),
+  'staff-add': () => modal({ title: 'Add staff or admin account', sub: 'The person receives a secure link to set their own password, then signs in on the Staff or Admin portal. No password is ever emailed.',
+    body: `<p class="legend">Fields marked <span class="req">*</span> are required.</p><div class="form-grid">${Form.field({ name: 'account', label: 'Account type', kind: 'choice', options: [['STAFF', 'Staff (e.g. warden)'], ['ADMIN', 'Administrator']], value: 'STAFF', placeholderOption: false, wide: true })}${Form.field({ name: 'full_name', optional: true })}${Form.field({ name: 'username', unique: 'username' })}${Form.field({ name: 'email', unique: 'email', wide: true })}${Form.field({ name: 'staff_role', label: 'Staff role', kind: 'choice', options: cache.staffRoles, optional: true, hint: 'Required for staff accounts.', wide: true })}</div>`,
+    check: v => (v.account === 'STAFF' && !v.staff_role ? { staff_role: 'Choose a role for this staff member.' } : {}),
+    submitLabel: 'Create account', submit: async v => { const r = await post('api/staff', v); App.reload(); toast(`${v.username} was created.`); linkResult(v.account === 'ADMIN' ? 'Admin account created' : 'Staff account created', r); } }),
   'staff-reset': async d => { if (await confirmBox('Send password link?', `Send a password link to <b>${esc(d.name)}</b>? Older links stop working.`, { ok: 'Send link' })) linkResult('Password link', await post(`api/staff/${d.id}/reset`)); },
   'staff-status': async d => {
     const off = d.to === 'inactive';

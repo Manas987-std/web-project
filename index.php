@@ -25,7 +25,8 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
      . "media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
 if (PRODUCTION) header('Strict-Transport-Security: max-age=31536000');
-$v = '29122026_new';   // added to file links so browsers load the newest CSS / JS
+// added to file links so browsers always load the newest CSS / JS (changes whenever a file is updated)
+$v = max(array_map('filemtime', array_merge(glob(__DIR__ . '/static/css/*.css'), glob(__DIR__ . '/static/js/*.js'))));
 ?>
 <!DOCTYPE html>
 <html lang="en">

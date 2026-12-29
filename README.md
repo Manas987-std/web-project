@@ -43,7 +43,7 @@ hostel_portal/
 │   ├── db.php           PDO connection, prepared-statement helpers, table creation, demo data
 │   ├── helpers.php      JSON replies + htmlspecialchars(), sessions, access checks, rate limits, e-mail, CSV
 │   ├── validator.php    server-side validation rules (the same rules the browser uses)
-│   ├── auth.php         login, logout, register, forgot/reset/change password, staff, invitations
+│   ├── auth.php         login, logout, register, forgot/reset/change password, staff and admin accounts
 │   ├── rooms.php        rooms and students (add, edit, import CSV, export CSV, check-out)
 │   ├── finance.php      meal attendance, mess rates, billing periods, bills, payments
 │   ├── complaints.php   complaints with photo uploads, notes, notifications
@@ -91,7 +91,7 @@ hostel_portal/
 | **MySQL CRUD with PDO** | Create: add room/student/complaint · Read: lists and reports · Update: edit room, edit student, complaint status · Delete: `api_room_delete()` in `rooms.php` |
 | **Prepared statements** for user input | every query goes through `q()`, `one()`, `run()` in `includes/db.php` (`prepare()` + `execute()`), `ATTR_EMULATE_PREPARES = false` |
 | **`htmlspecialchars()`** on output | `clean_out()` / `send_json()` in `includes/helpers.php`; all input is validated by `includes/validator.php` |
-| Bonus: **registration** | `api_register()` in `auth.php` (students; staff/admin need an invitation code) |
+| Bonus: **registration** | `api_register()` in `auth.php` (students only; staff and admin accounts are created by an administrator) |
 | Bonus: **login / logout** | `api_login()`, `api_logout()` in `auth.php` |
 | Bonus: **password hashing** | `password_hash()` / `password_verify()` in `auth.php` and `rooms.php` |
 | Bonus: **session timeout** | `need()` in `helpers.php`: signed out after 30 minutes without activity and after 8 hours in any case (`config.php`) |

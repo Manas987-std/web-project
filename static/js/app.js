@@ -7,7 +7,7 @@
 /* Navigation. An entry is either a page [slug, label, icon, description] or a group [name, [pages…]]. */
 const NAV = {
   ADMIN: [['dashboard', 'Dashboard', 'grid', 'Live overview of the hostels'],
-          ['Hostel', [['rooms', 'Rooms', 'bed', 'Beds, occupancy & maintenance'], ['students', 'Students', 'cap', 'Admit, allocate & check out'], ['staff', 'Staff', 'users', 'Accounts, invitations & access']]],
+          ['Hostel', [['rooms', 'Rooms', 'bed', 'Beds, occupancy & maintenance'], ['students', 'Students', 'cap', 'Admit, allocate & check out'], ['staff', 'Staff', 'users', 'Staff & admin accounts']]],
           ['Mess', [['attendance', 'Attendance', 'check', 'Mark today’s meals'], ['flags', 'Attendance Flags', 'flag', 'Reports from students'], ['payments', 'Billing & Payments', 'card', 'Rates, bills & receipts']]],
           ['Service', [['complaints', 'Complaints', 'chat', 'Track & resolve issues'], ['reports', 'Reports', 'chart', 'Analytics & CSV exports'], ['audit', 'Audit Log', 'doc', 'Every action, recorded']]],
           ['assistant', 'Assistant', 'bot', 'Ask how the portal works']],
@@ -89,7 +89,7 @@ const App = {
   chime() { const a = $('#chime'); if (!a) return; try { a.currentTime = 0; a.volume = 0.6; a.play().catch(() => { }); } catch (e) { } },
 
   roleKeys(kind, current) {
-    const list = kind === 'reg' ? ['STUDENT', 'STAFF', 'ADMIN'] : ['Student', 'Staff', 'Admin'];
+    const list = ['Student', 'Staff', 'Admin'];
     return `<div class="role-keys" role="radiogroup" aria-label="${kind === 'reg' ? 'Account type' : 'Portal'}">${list.map(r => {
       const name = title(r.toLowerCase()), [ic, sub] = ROLE_INFO[name], on = r === current;
       return `<button type="button" role="radio" class="fx-tilt" ${kind === 'reg' ? `data-reg="${r}"` : `data-portal="${r}"`} aria-checked="${on}" aria-selected="${on}">
@@ -110,13 +110,16 @@ const App = {
         ${Form.field({ name: 'password', rule: 'login_password', label: 'Password', kind: 'password', autocomplete: 'current-password', placeholder: '••••••••••' })}
         <div class="form-actions"><button type="submit" class="btn primary block">Enter portal <span class="arrow">→</span></button></div>
       </form>
-      <div class="auth-foot"><button type="button" class="link" data-auth="forgot">Forgot password?</button><span>New here? <button type="button" class="link" data-auth="register">Create an account</button></span></div>
+      <div class="auth-foot"><button type="button" class="link" data-auth="forgot">Forgot password?</button><span class="reg-link">New student? <button type="button" class="link" data-auth="register">Create an account</button></span><span class="reg-note" hidden>Staff and admin accounts are created by the hostel administrator.</span></div>
       ${['localhost', '127.0.0.1'].includes(location.hostname) ? `<div class="demo-logins"><b>Dev accounts</b> <code>admin / Admin@12345</code> <code>warden / Staff@12345</code> <code>student1 / Student@12345</code></div>` : ''}`;
-    const f = $('#login-form'); this.tint(portal);
+    const f = $('#login-form');
+    // only students may create their own account; staff and admins get theirs from an administrator
+    const regFor = p => { $('.reg-link', b).hidden = p !== 'Student'; $('.reg-note', b).hidden = p === 'Student'; };
+    this.tint(portal); regFor(portal);
     b.querySelector('.role-keys').addEventListener('click', e => {
       const t = e.target.closest('[data-portal]'); if (!t) return;
       $$('[data-portal]', b).forEach(x => { x.setAttribute('aria-checked', x === t); x.setAttribute('aria-selected', x === t); });
-      f.portal.value = t.dataset.portal; this.tint(t.dataset.portal);
+      f.portal.value = t.dataset.portal; this.tint(t.dataset.portal); regFor(t.dataset.portal);
     });
     Form.attach(f, {
       submit: async v => {
@@ -129,40 +132,34 @@ const App = {
     });
   },
 
-  registerView(role = 'STUDENT') {
-    const b = $('#auth-body'), t = title(role.toLowerCase());
-    const common = [Form.field({ name: 'full_name', autocomplete: 'name', placeholder: 'e.g. Muhammad Ali Raza', wide: true })];
-    const fields = role === 'STUDENT' ? [...common,
+  /* Registration is for STUDENTS only. Staff and admin accounts are created by an administrator (Staff page). */
+  registerView() {
+    const b = $('#auth-body');
+    const fields = [
+      Form.field({ name: 'full_name', autocomplete: 'name', placeholder: 'e.g. Muhammad Ali Raza', wide: true }),
       Form.field({ name: 'roll_no', unique: 'roll_no', placeholder: 'BSCS-2023-045', showRuleHint: false, hint: 'As on your university ID card.' }),
       Form.field({ name: 'username', unique: 'username', autocomplete: 'username', hint: '3–30 letters, digits, . or _' }),
       Form.field({ name: 'email', unique: 'email', autocomplete: 'email', placeholder: 'name@uos.edu.pk', wide: true }),
       Form.field({ name: 'phone', optional: true, autocomplete: 'tel', placeholder: '03XX-XXXXXXX' }),
       Form.field({ name: 'gender', optional: true }),
-    ] : [...common,
-      Form.field({ name: 'username', unique: 'username', autocomplete: 'username', hint: '3–30 letters, digits, . or _' }),
-      Form.field({ name: 'email', label: 'Email (as on your invitation)', autocomplete: 'email' }),
-      Form.field({ name: 'invite_code', placeholder: '12-character code', hint: 'From a hostel administrator. Valid 48 hours.', wide: true }),
     ];
-    b.innerHTML = `<div class="hud"><i></i><i></i><i></i><i></i></div>
-      <p class="console-kicker">New account</p><h2>Join the portal.</h2><p class="sub">${role === 'STUDENT' ? 'Create your student account in under a minute.' : `${t} accounts need an invitation code from an administrator.`}</p>
-      ${this.roleKeys('reg', role)}
+    b.innerHTML = `<p class="console-kicker">New student account</p><h2>Join the portal.</h2>
+      <p class="sub">Create your student account in under a minute. Staff and admin accounts are created by the hostel administrator.</p>
       <p class="legend">Fields marked <span class="req">*</span> are required.</p>
       <form id="reg-form"><div class="form-grid">${fields.join('')}
         ${Form.field({ name: 'password', autocomplete: 'new-password', meter: true, wide: true })}
         ${Form.field({ name: 'confirm', rule: 'confirm_password', label: 'Confirm password', kind: 'password', match: 'password', autocomplete: 'new-password', wide: true })}</div>
-        <div class="form-actions"><button type="submit" class="btn primary block">Create ${t.toLowerCase()} account <span class="arrow">→</span></button></div></form>
+        <div class="form-actions"><button type="submit" class="btn primary block">Create student account <span class="arrow">→</span></button></div></form>
       <div class="auth-foot"><span>Already registered? <button type="button" class="link" data-auth="login">Sign in</button></span></div>`;
-    this.tint(role);
-    b.querySelector('.role-keys').addEventListener('click', e => { const x = e.target.closest('[data-reg]'); if (x) this.registerView(x.dataset.reg); });
-    const forms = { STUDENT: 'Student_register', STAFF: 'Staff_register', ADMIN: 'Admin_register' };
+    this.tint('student');
     Form.attach($('#reg-form'), {
       submit: async v => {
-        await post('api/register', { ...v, role, form: forms[role] });
+        await post('api/register', { ...v, role: 'STUDENT' });
         this.auth('login'); toast('Your account is ready. Please sign in.', 'ok', 'Registration complete');
         const u = $('#login-form [name=username]'); if (u) { u.value = v.username; $('#login-form [name=password]').focus(); }
-        const name = title(role.toLowerCase());
-        $$('[data-portal]').forEach(x => { x.setAttribute('aria-checked', x.dataset.portal === name); x.setAttribute('aria-selected', x.dataset.portal === name); });
-        $('#login-form').portal.value = name; this.tint(name);
+        $$('[data-portal]').forEach(x => { x.setAttribute('aria-checked', x.dataset.portal === 'Student'); x.setAttribute('aria-selected', x.dataset.portal === 'Student'); });
+        $('#login-form').portal.value = 'Student'; this.tint('Student');
+        $('.reg-link').hidden = false; $('.reg-note').hidden = true;
       },
     });
   },
@@ -294,7 +291,7 @@ const App = {
   quick() {
     const r = this.user.role, go = (slug, act) => () => { this.afterRoute = act ? () => $(`[data-act=${act}]`)?.click() : null; if (location.hash === '#/' + slug) { this.afterRoute?.(); this.afterRoute = null; } else location.hash = '#/' + slug; };
     const list = [];
-    if (r === 'ADMIN') list.push(['Add a student', 'plus', go('students', 'stu-form')], ['Add a room', 'plus', go('rooms', 'room-form')], ['Add a staff member', 'plus', go('staff', 'staff-add')], ['Create an invitation code', 'key', go('staff', 'invite')]);
+    if (r === 'ADMIN') list.push(['Add a student', 'plus', go('students', 'stu-form')], ['Add a room', 'plus', go('rooms', 'room-form')], ['Add a staff member', 'plus', go('staff', 'staff-add')]);
     if (r !== 'STUDENT') list.push(['Mark today’s attendance', 'check', go('attendance')], ['Review attendance flags', 'flag', go('flags')]);
     if (r === 'STUDENT') list.push(['File a new complaint', 'plus', go('complaints', 'cmp-new')], ['Edit my contact details', 'user', go('profile', 'profile-edit')]);
     list.push(['Switch light / dark', 'moon', () => this.theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')], ['Sign out', 'logout', () => this.logout()]);

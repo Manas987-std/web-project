@@ -257,7 +257,7 @@ function api_pay_demo(int $bid): void
 
 function api_pay_manual(int $bid): void
 {
-    need('ADMIN');
+    need('ADMIN', 'STAFF');            // the warden / accountant records cash and bank payments made at the office
     $v = new V(body());
     $amt = $v->money('amount');
     $method = $v->choice('method');

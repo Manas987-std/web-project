@@ -79,8 +79,6 @@ const ROUTES = [
     ['POST',   'staff',                              'api_staff_add'],
     ['POST',   'staff/(\d+)/reset',                  'api_staff_reset'],
     ['POST',   'staff/(\d+)/status',                 'api_staff_status'],
-    ['GET',    'invites',                            'api_invite_list'],
-    ['POST',   'invites',                            'api_invite_add'],
     ['GET',    'dashboard',                          'api_dashboard'],
     ['GET',    'audit',                              'api_audit'],
     ['GET',    'rooms',                              'api_rooms'],

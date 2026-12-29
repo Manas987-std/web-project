@@ -1,14 +1,12 @@
 <?php // Course Term Project version 16122026
 /*
- * Accounts: sign-in / sign-out, registration (students; staff and admins need an invitation code),
- * forgotten password, reset links, change password, staff management and invitations.
+ * Accounts: sign-in / sign-out, registration (STUDENTS ONLY), forgotten password, reset links,
+ * change password and staff management. Staff and admin accounts are never self-registered:
+ * only an administrator creates them (Staff page -> Add staff member), and the person sets a password from a link.
  * Passwords are stored only as password_hash() (bcrypt) and checked with password_verify().
  */
 
 const STAFF_ROLES = ['Hostel Warden', 'Mess Supervisor', 'Accountant', 'Attendance Officer', 'Maintenance Staff'];
-const REG_FORMS = ['STUDENT' => 'Student_register', 'STAFF' => 'Staff_register', 'ADMIN' => 'Admin_register'];
-
-function code_hash(string $code): string { return hash('sha256', strtoupper(trim($code))); }
 
 /** Create a single-use password link (only its SHA-256 hash is stored). Older links stop working. */
 function token_for(int $uid, int $hours): array
@@ -98,58 +96,39 @@ function api_register(): void
 {
     if (limited('register' . client_ip(), 20, 900)) throw new ApiError('Too many attempts. Please wait a few minutes and try again.', 429);
     $d = body();
-    $role = strtoupper((string) ($d['role'] ?? 'STUDENT'));
-    if (!isset(REG_FORMS[$role])) throw new ApiError('Unknown registration type.');
-    if (!empty($d['form']) && $d['form'] !== REG_FORMS[$role]) throw new ApiError('The form and the selected role do not match. Please reselect your role.');
-    if ($role !== 'STUDENT') {      // staff/admin sign-up is refused without a well-formed invitation code
-        $iv = new V($d);
-        $iv->text('invite_code');
-        if ($iv->errors) throw new ApiError('A valid invitation code from a hostel administrator is required.', 403, $iv->errors);
+    if (strtoupper((string) ($d['role'] ?? 'STUDENT')) !== 'STUDENT') {   // staff and admins cannot sign themselves up
+        throw new ApiError('Only students can create an account. Staff and admin accounts are created by the hostel administrator.', 403);
     }
     $v = new V($d);
     $full = $v->text('full_name');
     $username = $v->text('username');
     $email = $v->email();
-    $roll = $role === 'STUDENT' ? $v->text('roll_no', null, true, true) : null;
-    $phone = $role === 'STUDENT' ? $v->phone() : null;
-    $gender = $role === 'STUDENT' ? $v->choice('gender', null, false) : null;
-    $code = $role !== 'STUDENT' ? $v->text('invite_code', null, true, true) : null;
+    $roll = $v->text('roll_no', null, true, true);
+    $phone = $v->phone();
+    $gender = $v->choice('gender', null, false);
     $pw = $v->password('password', $username ?: null, 'confirm');
     $v->done();
 
-    $inv = null;
-    if ($role !== 'STUDENT') {       // the role comes from the server-side invitation, never from the browser alone
-        $inv = one('SELECT * FROM invites WHERE code_hash = ? AND used = 0', [code_hash($code)]);
-        if (!$inv || $inv['role'] !== $role || $inv['email'] !== $email || $inv['expires'] < now_utc()) {
-            throw new ApiError('Invalid, expired or mismatched invitation code.', 403, ['invite_code' => 'Invalid, expired or not for this email.']);
-        }
-    }
     $errs = [];
     foreach (q('SELECT username, email FROM users WHERE username = ? OR email = ?', [$username, $email]) as $u) {
         if (strtolower($u['username']) === strtolower($username)) $errs['username'] = 'This username is taken.';
         if ($u['email'] === $email) $errs['email'] = 'This email is already registered.';
     }
-    if ($roll && one('SELECT 1 AS x FROM students WHERE roll_no = ?', [$roll])) $errs['roll_no'] = 'This roll number is already registered.';
+    if (one('SELECT 1 AS x FROM students WHERE roll_no = ?', [$roll])) $errs['roll_no'] = 'This roll number is already registered.';
     if ($errs) throw new ApiError('Username, email or roll number is already registered.', 409, $errs);
 
     begin();
     try {
-        run('INSERT INTO users (username, email, pw_hash, role, full_name, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [$username, $email, password_hash($pw, PASSWORD_DEFAULT), $role, $full, now_utc()]);
-        $uid = last_id();
-        if ($role === 'STUDENT') run('INSERT INTO students (user_id, roll_no, phone, gender, admission_date) VALUES (?, ?, ?, ?, ?)', [$uid, $roll, $phone ?: null, $gender, today_pk()]);
-        if ($role === 'STAFF') run('INSERT INTO staff_profiles (user_id, staff_role) VALUES (?, ?)', [$uid, $inv['staff_role']]);
-        if ($inv && run('UPDATE invites SET used = 1 WHERE id = ? AND used = 0', [$inv['id']]) !== 1) {
-            rollback();
-            throw new ApiError('Invalid, expired or mismatched invitation code.', 403);
-        }
+        run("INSERT INTO users (username, email, pw_hash, role, full_name, created_at) VALUES (?, ?, ?, 'STUDENT', ?, ?)",
+            [$username, $email, password_hash($pw, PASSWORD_DEFAULT), $full, now_utc()]);
+        run('INSERT INTO students (user_id, roll_no, phone, gender, admission_date) VALUES (?, ?, ?, ?, ?)', [last_id(), $roll, $phone ?: null, $gender, today_pk()]);
     } catch (PDOException $e) {
         rollback();
         throw new ApiError('Username, email or roll number is already registered.', 409);
     }
-    audit(strtolower($role) . '_register', $username);
+    audit('student_register', $username);
     commit();
-    send_json(['ok' => true, 'role' => $role, 'form' => REG_FORMS[$role]], 201);
+    send_json(['ok' => true, 'role' => 'STUDENT'], 201);
 }
 
 /** Live "is this username / email / roll number free?" check while the user types. */
@@ -237,26 +216,27 @@ function api_staff_add(): void
 {
     need('ADMIN');
     $v = new V(body());
+    $account = $v->choice('account', null, false, ['STAFF', 'ADMIN']) ?: 'STAFF';   // Staff (e.g. a warden) or Administrator
     $username = $v->text('username');
     $email = $v->email();
     $full = $v->text('full_name', null, false) ?: null;
-    $staffRole = $v->choice('staff_role', null, true, STAFF_ROLES);
+    $staffRole = $account === 'STAFF' ? $v->choice('staff_role', null, true, STAFF_ROLES) : null;
     $v->done();
     if (one('SELECT 1 AS x FROM users WHERE username = ? OR email = ?', [$username, $email])) throw new ApiError('Username or email already exists.', 409);
-    run("INSERT INTO users (username, email, pw_hash, role, full_name, status, must_change, created_at) VALUES (?, ?, ?, 'STAFF', ?, 'invited', 1, ?)",
-        [$username, $email, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $full ?: $username, now_utc()]);
+    run("INSERT INTO users (username, email, pw_hash, role, full_name, status, must_change, created_at) VALUES (?, ?, ?, ?, ?, 'invited', 1, ?)",
+        [$username, $email, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $account, $full ?: $username, now_utc()]);
     $id = last_id();
-    run('INSERT INTO staff_profiles (user_id, staff_role) VALUES (?, ?)', [$id, $staffRole]);
+    if ($account === 'STAFF') run('INSERT INTO staff_profiles (user_id, staff_role) VALUES (?, ?)', [$id, $staffRole]);
     [$raw, $exp] = token_for($id, 24);
     [$status, $dev] = mail_link(one('SELECT * FROM users WHERE id = ?', [$id]), $raw, $exp);
-    audit('staff_create', $username);
+    audit(strtolower($account) . '_create', $username);
     send_json(['id' => $id, 'email_status' => $status, 'dev_preview_link' => $dev], 201);   // no password is ever generated or emailed
 }
 
 function api_staff_reset(int $id): void
 {
     need('ADMIN');
-    $u = one("SELECT * FROM users WHERE id = ? AND role = 'STAFF'", [$id]);
+    $u = one("SELECT * FROM users WHERE id = ? AND role IN ('STAFF', 'ADMIN')", [$id]);
     if (!$u) throw new ApiError('Staff member not found.', 404);
     if ($u['status'] === 'inactive') throw new ApiError('Activate this account before sending a reset link.', 409);
     [$raw, $exp] = token_for($id, 24);
@@ -276,29 +256,4 @@ function api_staff_status(int $id): void
     if ($st === 'inactive') run('UPDATE reset_tokens SET used = 1 WHERE user_id = ?', [$id]);   // old links stop working
     audit('staff_' . $st, (string) $id);
     send_json(['ok' => true]);
-}
-
-function api_invite_add(): void
-{
-    need('ADMIN');
-    $v = new V(body());
-    $role = $v->choice('role', null, true, ['STAFF', 'ADMIN']);
-    $email = $v->email();
-    $staffRole = $role === 'STAFF' ? $v->choice('staff_role', null, true, STAFF_ROLES) : null;
-    $v->done();
-    if (one('SELECT 1 AS x FROM users WHERE email = ?', [$email])) throw new ApiError('An account with this email already exists.', 409, ['email' => 'Already registered.']);
-    $code = strtoupper(bin2hex(random_bytes(6)));
-    run('UPDATE invites SET used = 1 WHERE email = ? AND used = 0', [$email]);   // only the newest invitation works
-    run('INSERT INTO invites (code_hash, role, email, staff_role, expires, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [code_hash($code), $role, $email, $staffRole, now_utc('+48 hours'), $_SESSION['username'], now_utc()]);
-    $status = send_mail($email, 'Your hostel portal registration code',
-        "You have been invited to register as " . ucfirst(strtolower($role)) . ".\nInvitation code: $code\nValid for 48 hours, single use, only for $email.\nRegister at " . base_url());
-    audit('invite_create', "$role for $email");
-    send_json(['code' => $code, 'email_status' => $status], 201);   // shown to the admin once; only its hash is stored
-}
-
-function api_invite_list(): void
-{
-    need('ADMIN');
-    send_json(q('SELECT id, role, email, staff_role, expires, used, created_by FROM invites ORDER BY id DESC LIMIT 100'));
 }

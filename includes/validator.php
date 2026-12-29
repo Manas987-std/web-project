@@ -23,8 +23,6 @@ const RULES = [
     'gender'      => ['label' => 'Gender', 'kind' => 'choice', 'choices' => ['Male', 'Female', 'Other']],
     'department'  => ['label' => 'Department', 'kind' => 'text', 'max' => 80, 'pattern' => "^[A-Za-z0-9 &.,()'-]*$",
                       'msg' => 'Use letters, digits and basic punctuation (max 80 characters).'],
-    'invite_code' => ['label' => 'Invitation code', 'kind' => 'text', 'min' => 12, 'max' => 12, 'pattern' => '^[A-Fa-f0-9]{12}$',
-                      'msg' => 'The invitation code has 12 characters (0–9, A–F).'],
     // rooms
     'room_code'   => ['label' => 'Room code', 'kind' => 'text', 'min' => 1, 'max' => 10, 'pattern' => '^[A-Za-z0-9-]+$',
                       'msg' => "Use 1–10 letters, digits or '-', e.g. A-101."],

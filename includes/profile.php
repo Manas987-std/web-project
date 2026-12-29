@@ -156,7 +156,7 @@ function api_flag_resolve(int $fid): void
 
 function api_reminders(): void
 {
-    need('ADMIN');
+    need('ADMIN', 'STAFF');
     $soon = (new DateTime(today_pk()))->modify('+3 days')->format('Y-m-d');
     $todayStart = substr(now_utc(), 0, 10) . ' 00:00:00';
     $n = ['notified' => 0, 'skipped_today' => 0, 'email_sent' => 0, 'email_failed' => 0, 'email_not_configured' => 0];

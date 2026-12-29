@@ -121,8 +121,6 @@ function schema_sql(): array
         "CREATE TABLE audit_logs (id INT AUTO_INCREMENT PRIMARY KEY, actor VARCHAR(30), action VARCHAR(60), target VARCHAR(500), ts DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE reset_tokens (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, token_hash CHAR(64) NOT NULL UNIQUE, expires DATETIME NOT NULL,
             used TINYINT NOT NULL DEFAULT 0, FOREIGN KEY (user_id) REFERENCES users(id)) ENGINE=InnoDB",
-        "CREATE TABLE invites (id INT AUTO_INCREMENT PRIMARY KEY, code_hash CHAR(64) NOT NULL UNIQUE, role VARCHAR(10), email VARCHAR(120), staff_role VARCHAR(40),
-            expires DATETIME, used TINYINT NOT NULL DEFAULT 0, created_by VARCHAR(30), created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE rate_hits (id INT AUTO_INCREMENT PRIMARY KEY, k VARCHAR(190) NOT NULL, ts INT NOT NULL) ENGINE=InnoDB",
         "CREATE TABLE meal_attendance (id INT AUTO_INCREMENT PRIMARY KEY, student_id INT NOT NULL, date DATE NOT NULL, meal VARCHAR(10) NOT NULL,
             status VARCHAR(10) NOT NULL, chargeable TINYINT NOT NULL, marked_by VARCHAR(30), UNIQUE (student_id, date, meal),
