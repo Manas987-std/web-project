@@ -211,7 +211,7 @@ const App = {
         <nav class="side-nav" aria-label="Main navigation">${menu}</nav>
         <div class="side-foot">
           <a class="side-link" href="#/password" data-nav="password">${icon('lock')}<span>Change password</span></a>
-          <div class="side-user"><span class="avatar-sm">${esc(initials(name))}</span><span class="who"><b>${esc(name)}</b><small>@${esc(u.username)}</small></span>
+          <div class="side-user">${avatar(name, u.student_id, u.has_photo)}<span class="who"><b>${esc(name)}</b><small>@${esc(u.username)}</small></span>
             <button type="button" class="btn ghost icon" data-act="logout" aria-label="Sign out" title="Sign out">${icon('logout')}</button></div>
         </div>
       </aside>
@@ -225,8 +225,8 @@ const App = {
           <span class="live"><span class="pulse"></span><span id="live-clock"></span></span>
           <button type="button" class="btn ghost icon" id="theme" data-act="theme"></button>
           <button type="button" class="btn ghost icon" id="bell" data-act="notes" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">${icon('bell')}<span class="badge-dot" id="unread" hidden></span></button>
-          <div class="mm me-wrap"><button type="button" class="me-btn" data-act="mm" aria-expanded="false" aria-haspopup="true" aria-label="Account menu"><span class="avatar-sm">${esc(initials(name))}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div class="mm-panel me-panel" role="menu"><div class="me-card"><span class="avatar-lg">${esc(initials(name))}</span><b>${esc(name)}</b><small>${esc(role)} · @${esc(u.username)}</small></div>
+          <div class="mm me-wrap"><button type="button" class="me-btn" data-act="mm" aria-expanded="false" aria-haspopup="true" aria-label="Account menu">${avatar(name, u.student_id, u.has_photo)}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="mm-panel me-panel" role="menu"><div class="me-card">${avatar(name, u.student_id, u.has_photo, 'avatar-lg')}<b>${esc(name)}</b><small>${esc(role)} · @${esc(u.username)}</small></div>
               ${tile(HIDDEN_PAGES[0])}<button type="button" class="tile" data-act="logout"><span class="tile-ic danger">${icon('logout')}</span><span><b>Sign out</b><small>End this session</small></span></button></div></div>
         </header>
         <main class="stage"><div id="content" tabindex="-1"></div></main>
@@ -262,6 +262,14 @@ const App = {
   },
 
   reload() { this.route(); },
+  /* After a student uploads a new photo: show it in the sidebar and top bar straight away. */
+  photoChanged() {
+    const u = this.user; if (!u) return;
+    u.has_photo = 1; photoStamp = Date.now();
+    const name = u.name || u.username;
+    $$('.side-user .av, .me-btn .av').forEach(el => { el.outerHTML = avatar(name, u.student_id, 1); });
+    $$('.me-card .av').forEach(el => { el.outerHTML = avatar(name, u.student_id, 1, 'avatar-lg'); });
+  },
   expired() { if (!this.user) return; this.user = null; clearInterval(this.poll); $$('dialog').forEach(d => d.close()); this.auth('login'); toast('Your session ended. Please sign in again.', 'warn'); },
   async logout() { await post('api/logout').catch(() => { }); this.user = null; clearInterval(this.poll); history.replaceState(null, '', location.pathname); this.auth('login'); toast('You have been signed out.'); },
 

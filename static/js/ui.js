@@ -33,6 +33,12 @@ const fmtDate = s => { if (!s) return '—'; const d = new Date(String(s).length
 const fmtTime = s => { if (!s) return '—'; const d = new Date(s.replace(' ', 'T') + 'Z'); return isNaN(d) ? esc(s) : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' }); };
 const todayPK = () => new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 10);
 const initials = n => String(n || '?').split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+/* Round avatar: the student's photo when there is one, otherwise the initials. The initials stay underneath, so if the
+   photo cannot load the image simply removes itself (see the 'error' listener below) and the initials show. */
+let photoStamp = Date.now();
+const avatar = (name, sid, hasPhoto, cls = 'avatar-sm') =>
+  `<span class="${cls} av"><span class="av-txt">${esc(initials(name))}</span>${hasPhoto && sid ? `<img class="av-img" src="api/photo/${encodeURIComponent(sid)}?t=${photoStamp}" alt="" loading="lazy">` : ''}</span>`;
+document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('av-img')) e.target.remove(); }, true);
 const title = s => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 /* ---------- icons (inline SVG paths, no external files) ---------- */

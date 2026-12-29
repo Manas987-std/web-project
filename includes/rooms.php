@@ -137,7 +137,8 @@ function api_room_delete(int $rid): void
 /* ------------------------------------------------------------------ students */
 
 const STUDENTS_SQL = "SELECT s.id, s.roll_no, u.full_name, u.username, u.email, s.phone, s.gender, s.admission_date, u.status,
-    (SELECT r.code FROM room_assignments a JOIN rooms r ON r.id = a.room_id WHERE a.student_id = s.id AND a.end_date IS NULL) AS room
+    (SELECT r.code FROM room_assignments a JOIN rooms r ON r.id = a.room_id WHERE a.student_id = s.id AND a.end_date IS NULL) AS room,
+    (SELECT CASE WHEN p.photo_name IS NULL THEN 0 ELSE 1 END FROM student_profiles p WHERE p.student_id = s.id) AS has_photo
     FROM students s JOIN users u ON u.id = s.user_id";
 
 /** Search + status filter from the query string. Returns [sql, params]. */

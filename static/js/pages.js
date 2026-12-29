@@ -64,7 +64,7 @@ const Pages = {
       <div class="card"><div id="stu-t"></div></div>`);
     table($('#stu-t', el), { rows, empty: 'No students yet.', emptyHint: adm ? 'Add a student or import a CSV file.' : '',
       filter: { label: 'Filter by status', all: 'All statuses', options: [['active', 'Active'], ['invited', 'Invited'], ['checked_out', 'Checked out']], test: (r, v) => r.status === v },
-      cols: [{ key: 'roll_no', label: 'Roll no.' }, { key: 'full_name', label: 'Name', render: r => `<b>${esc(r.full_name)}</b><span class="sub">${esc(r.username)}${adm && r.email ? ' · ' + esc(r.email) : ''}</span>` },
+      cols: [{ key: 'roll_no', label: 'Roll no.' }, { key: 'full_name', label: 'Name', render: r => `<span class="who-cell">${avatar(r.full_name, r.id, +r.has_photo)}<span><b>${esc(r.full_name)}</b><span class="sub">${esc(r.username)}${adm && r.email ? ' · ' + esc(r.email) : ''}</span></span></span>` },
         ...(adm ? [{ key: 'phone', label: 'Contact', render: r => esc(r.phone || '—') }] : []),
         { key: 'room', label: 'Room', render: r => r.room ? `<b>${esc(r.room)}</b>` : '<span class="sub">Not assigned</span>' }, { key: 'status', label: 'Status', render: r => badge(r.status) },
         { key: 'id', label: '', nosort: true, cls: 'actions', render: r => r.status === 'checked_out' ? '<span class="sub">Record kept</span>' :
@@ -185,7 +185,7 @@ const Pages = {
           <div class="form-actions" style="justify-content:flex-start;margin-top:18px"><button type="button" class="btn primary" data-act="profile-edit">Edit contact details</button></div></div></div>`);
     const f = $('#photo-f');
     Form.attach(f, { check: () => (f.photo.files.length ? {} : { photo: 'Choose a photo first.' }), submit: async () => {
-      const fd = new FormData(); fd.append('photo', f.photo.files[0]); await api('api/my/photo', { method: 'POST', form: fd }); toast('Profile photo updated.'); App.reload(); } });
+      const fd = new FormData(); fd.append('photo', f.photo.files[0]); await api('api/my/photo', { method: 'POST', form: fd }); toast('Profile photo updated.'); App.photoChanged(); App.reload(); } });
   },
 
   async bills(c) {

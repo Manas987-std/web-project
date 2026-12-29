@@ -86,8 +86,13 @@ function api_me(): void
 {
     need('ADMIN', 'STAFF', 'STUDENT');
     $u = one('SELECT full_name FROM users WHERE id = ?', [uid()]);
-    send_json(['username' => $_SESSION['username'], 'role' => role(), 'name' => $u['full_name'],
-               'idle_minutes' => SESSION_IDLE_MINUTES]);
+    $out = ['username' => $_SESSION['username'], 'role' => role(), 'name' => $u['full_name'], 'idle_minutes' => SESSION_IDLE_MINUTES];
+    if (role() === 'STUDENT') {        // lets the sidebar / top bar show the student's own photo
+        $s = one('SELECT s.id, p.photo_name FROM students s LEFT JOIN student_profiles p ON p.student_id = s.id WHERE s.user_id = ?', [uid()]);
+        $out['student_id'] = $s ? (int) $s['id'] : null;
+        $out['has_photo'] = $s && $s['photo_name'] ? 1 : 0;
+    }
+    send_json($out);
 }
 
 /* ------------------------------------------------------------------ registration */
